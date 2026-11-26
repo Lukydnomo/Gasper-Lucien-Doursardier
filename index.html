@@ -555,6 +555,24 @@ window.Conversa=(()=>{
     sauda:'oi oie oii ola olá alo hello salve eai opa oiie', obrigado:'obrigado obrigada valeu agradeco agradecido',
     medo:'medo receio assustado assustada apavorado assusta', confiar:'confiar confio confia confiavel confiamos mentira mentindo mente confiar',
     antes:'antes anteriormente passado novo novamente outra', gente:'gente alguem pessoa pessoas outros outras',
+    doutora:'psicologa psicologo psicoterapeuta terapeuta doutora dra medica psiquiatra adrienne hale',
+    casa:'casa mansao residencia propriedade casarao casarão solar imovel',
+    crime:'assassinato assassinaram assassinada assassinado homicidio mataram matou mataram morta morte morreu crime',
+    suspeito:'culpado culpada assassino assassina suspeito suspeita suspeitos autoria criminoso responsavel',
+    vitima:'vitima cadaver', corpo:'corpo ossada restos', arma:'arma ferida golpe',
+    pacientes:'pacientes paciente atendidos atendia tratamento terapia', sessao:'sessao sessoes consulta consultas atendimento',
+    arquivo:'prontuario prontuarios documento documentos ficha fichas anotacoes arquivo arquivos transcricao transcricoes dossie',
+    gravacao:'gravacao gravacoes fita fitas cassete cassetes audio audios gravador gravados gravada gravadas gravava gravou',
+    ouvir:'ouvir ouviu escutar escutou escutei ouvia ouviram ouvi', mentira:'mentira mentiras mentiu mentindo enganar mentir omitiu verdade',
+    comodo:'comodo sala quarto consultorio corredor escritorio biblioteca garagem porao sotao',
+    passagem:'passagem alcapao passagem esconderijo', segredo:'segredo secreta secreta escondido oculta escondida',
+    prova:'indicio indicios evidencia evidencias pista pistas prova provas vestigio vestigios',
+    ordem:'ordem ordo realitas organizacao', missao:'missao operacao caso investigacao ocorrencia chamado objetivo',
+    agentes:'agente agentes equipe equipa recruta recrutas novato novatos novatas calouros investigadores investigadoras',
+    contato:'radio reforco reforcos central contato comunicador', profissao:'profissao trabalho oficio',
+    repeticao:'repetir repetindo reviver revivendo repeticao replay deslocada deslocado loop dejavu',
+    realidade:'realidade sonho sonhando ilusao pesadelo alucinacao simulacao eco',
+    experiencia:'experientes experiente veteranos veteranas experiencia treinados',
     michael:'michael mikael micael michel mikhael maicol', percursora:'percursora precursora',
     absorcao:'absorcao absorvido absorveu absorveram absorvida consumido tragado engolido',
     lembranca:'lembranca lembrancas memoria memorias recordacao recordacoes recorda recordas',
@@ -570,7 +588,7 @@ window.Conversa=(()=>{
       if(w&&!vocabulary.has(plain(w)))vocabulary.set(plain(w),tag);
     }
   }
-  const literal=new Set(('esse essa isso isto disso dela dele ela ele coisa tudo todos todas sobre a respeito onde quando como porque quem muito pouco mais ser era eram sao meu minha seus sua teu suas dele sua nos me mim pelo pelos porem mesmo achei acha acho verdade ate ainda nunca sempre agora depois sera vou vai tem tinha bem mal pelo caminho quero ver casa algum alguma voce ta gente sem mais ficar conto anos').split(' '));
+  const literal=new Set(('mandaram mandou enviou enviaram mandado falaram voltaram palavras levaram relataram encontramos chegamos disseram ficaram passaram chegaram ficaram estavam entraram levaram encontramos ' + 'esse essa isso isto disso dela dele ela ele coisa tudo todos todas sobre a respeito onde quando como porque quem muito pouco mais ser era eram sao meu minha seus sua teu suas dele sua nos me mim pelo pelos porem mesmo achei acha acho verdade ate ainda nunca sempre agora depois sera vou vai tem tinha bem mal pelo caminho quero ver casa algum alguma voce ta gente sem mais ficar conto anos').split(' '));
   const candidates=[...vocabulary].filter(([w])=>w.length>=4);
   const cache=new Map();
   function distance(a,b){
@@ -610,16 +628,162 @@ window.Conversa=(()=>{
     if(/^(?:eu|quem|o que|um|uma|real|mesm[oa]|seu|sua|de|capaz|livre|parte|responsavel|obrigad[oa]|destinada?|perdid[oa]|curios[oa]|pront[oa]|voc[eê]|a singularidade|singularidade)\b/.test(plain(name)))return '';
     return name.replace(/(^|\s)(\p{L})/gu,(m,g,c)=>g+c.toLocaleUpperCase('pt-BR')).replace(/\s(D[aeo]s?)\s/g,(_,w)=>' '+w.toLowerCase()+' ');
   }
+  // The house is the agents' investigation. Gaspar remembers a different event.
+  // A player may mention a clue from the novel without making it true in the game.
+  function investigate(text,tags,state,answer){
+    const has=(...names)=>names.some(name=>tags.includes(name));
+    const is=re=>re.test(text);
+    const family={
+      doutora:'caso',crime:'caso',autoria:'caso',data:'caso',causa:'caso',vitima:'caso',
+      pacientes:'clinica',sessoes:'clinica',arquivo:'clinica',
+      gravacao:'audio',voz:'audio',corte:'audio',
+      casa:'casa',passagem:'casa',comodo:'casa',
+      agentes:'ordem',missao:'ordem',contato:'ordem',
+      repeticao:'tempo',experiencia:'tempo',realidade:'tempo',
+      vozMichael:'michael',michael:'michael',absorcao:'michael'
+    };
+    const last=family[state.topic]||state.topic;
+    const follow=!has('gasper','voce','diario','vazio','sair','destino','nome')&&!/\b(onde estamos|onde a gente ta|quem sou eu)\b/.test(text)&&is(/^(?:e |mas |entao |gaspar )?(?:ela|ele|eles|elas|dela|dele|deles|delas|quando|como|onde|qual|quais|quem|pq|por que|porque|de quem|o que|oq|isso|por quanto tempo|ha quanto tempo)\b/);
+    const woman=has('doutora'),killed=has('crime'),tape=has('gravacao'),patient=has('pacientes'),house=has('casa'),room=has('comodo');
+    const pronoun=is(/\b(ela|dela|elas|delas)\b/);
+    const who=has('quem')||is(/\b(identidade|nome|suspeit[oa]s?)\b/);
+    const when=is(/\b(quando|tempo|ano|anos|data|dia exato)\b/);
+    const how=is(/\b(como|de que (?:jeito|forma)|causa|arma)\b/);
+    const why=has('porque')||is(/\b(por que|motivo|razao)\b/);
+    const evidence=has('prova','arquivo','segredo');
+    const mission=has('missao','ordem','agentes');
+    const echo=has('repeticao','realidade','experiencia');
+    const personal=has('michael','singularidade','absorcao');
+    const hearing=has('ouvir')||is(/\b(voz|vozes|escuta|escutou|disse|falou|palavra)\b/);
+    const qualified=woman||killed||tape||patient||house||room||evidence||mission||echo;
+    const relational=personal&&qualified;
+    const a=(topic,line)=>answer(topic,line);
+    if(state.topic==='voz'&&!qualified&&!personal&&(who||hearing||is(/\b(ele|dele|qual palavra)\b/)))
+      return answer('vozMichael',who?'Michael.':'Ele parou no meio da frase.','michael');
+    if(last==='tempo'&&!qualified&&!personal&&has('mudar','escolha'))return a('repeticao','Não consegui mudar nem a última palavra.');
+    if(relational){
+      if(has('absorcao')&&(woman||killed))return a('vitima','Vocês investigam a morte dela. Quem eu vi sumir foi Michael.');
+      if(killed&&(has('michael')||has('singularidade')))return a('autoria','Eu não vi quem matou a doutora.');
+      if(has('michael')&&patient)return a('pacientes','Não sei se Michael era paciente dela.');
+      if(has('michael')&&tape)return answer('vozMichael','Eu reconheceria a voz de Michael. Não ouvi essa fita.','michael');
+      if(has('michael')&&(woman||house||mission))return answer('vozMichael','Não sei se ele esteve na casa. Lembro de ouvi-lo.','michael');
+    }
+    if(personal)return null;
+    if(is(/\b(tricia|ethan)\b/))return a('autoria','Esse nome não ficou comigo.');
+    if((killed||woman)&&is(/\b(testemunh|presenci|voce viu|vc viu|voce estava|vc tava|tava la|estava la)/))
+      return a('voz','Não presenciei a morte dela. De outra voz, eu lembro.');
+    if((tape||patient||has('arquivo')||last==='clinica'||last==='audio')&&is(/\b(iniciais|sigla|codigo|etiqueta|abreviatura|letras na)\b/))
+      return a('arquivo','Vi as letras que você escreveu. Não tenho o nome inteiro.');
+    if((tape||woman||patient)&&is(/\b(sigilo|segredo medico|autoriz|permissao|consent)/))
+      return a('sessoes','Não sei o que ela combinou com os pacientes.');
+    if((tape||woman||patient)&&is(/\b(chantag|ameac|extor|encobr)/))
+      return a('pacientes','É uma suspeita sua. Não lembro de ter ouvido uma ameaça.');
+    if((mission||last==='ordem')&&is(/\b(ja (?:nos )?(?:conhece|conhecia|viu)|reconhece a gente|nos reconhece)\b/))
+      return a('experiencia','Reconheço vocês. A letra parece mais velha.');
+    if(!qualified&&state.topic==='eco'){
+      if(is(/\b(pessoa|mulher|vitima|ela)\b/))return a('doutora','A mulher que morava na mansão?');
+      if(is(/\b(sala|parede|lugar|quarto)\b/))return a('casa','Que parte da mansão parece familiar?');
+      if(is(/\b(ouvi|ouvido|ouviu|escutei|escutamos|som)\b/))return answer('vozMichael','Eu ouvi Michael.','michael');
+    }
+    if(!qualified&&has('sair','destino','gasper','vazio'))return null;
+    if(!qualified&&last==='eco'&&is(/\b(voz|ouviu|homem|frase|palavra)\b/))return answer('vozMichael','Era a voz de Michael.','michael');
+    if(is(/\b(ja (?:estivemos|estive|viemos|vim|passamos|fizemos|vivi|vivemos)|primeira vez|algo familiar|reconheco|reconhecemos|ja conheco|ja conhecemos|sei o caminho|lembro (?:desse|deste|daquele) lugar)\b/)&&(house||mission||has('aqui','lugar')||echo))
+      return a('repeticao','Era a primeira vez. Mesmo assim, você sabia onde pisar.');
+    if(is(/\b(quem (?:e|eh|era) (?:ela|a vitima)|quem morava (?:aqui|la)|de quem (?:e|era|eh) (?:a|essa|esta) (?:casa|mansao))\b/) && (last==='caso'||house||last==='casa'||has('vitima')))
+      return a('doutora','A psicóloga. A casa era dela.');
+    if(is(/\b(quem (?:te|lhe) (?:disse|contou)|como (?:vc |voce |tu )?sabe|(?:voce|vc|tu) (?:viu|presenciou)|foi testemunha)\b/) && !qualified && last==='caso')
+      return a('voz','Não vi a morte dela. A voz de que me lembro era outra.');
+    if(woman&&has('onde')&&has('casa')&&!killed)return a('doutora','Era a casa dela.');
+    if(woman&&is(/\b(nome|chamava|chama)\b/))return a('doutora','O nome dela não ficou comigo.');
+    if(qualified&&has('suspeito')&&!who&&!killed&&patient)return a('pacientes','Ter sido paciente dela não diz quem a matou.');
+    if((woman||killed||has('vitima','suspeito','arma','corpo')||(last==='caso'&&(follow||pronoun||has('suspeito','arma','corpo'))))&&!tape&&!patient&&!has('arquivo')&&!mission){
+      if((who&&killed)||has('suspeito')||is(/\b(foi (?:vc|voce|ele|ela)|culpa|culpado|quem foi|quem fez)\b/))return a('autoria','Não vi o rosto de quem fez aquilo.');
+      if(when)return a('data','Anos antes de vocês chegarem. O dia eu não sei.');
+      if(why&&killed)return a('causa','O motivo não ficou comigo.');
+      if(how&&killed||has('arma'))return a('causa','Não vi o golpe. Nem a arma.');
+      if(has('onde')&&(killed||has('corpo')))return a('vitima','Não vi onde deixaram o corpo.');
+      if(who||has('profissao'))return a('doutora','Ela era psicóloga. Morava na mansão.');
+      if(killed||has('corpo')||is(/\b(viva|morta|morreu|sumiu|desapareceu)\b/))return a('crime','Quando vocês chegaram, ela já estava morta havia anos.');
+      if(has('saber')||is(/\b(conhecia|conheceu|conhecido)\b/))return a('doutora','Sei de quem você fala. Nunca ouvi a voz dela.');
+      return a('doutora','A dona da mansão. Vocês vieram investigar a morte dela.');
+    }
+    if(tape||(last==='audio'&&(follow||pronoun||hearing)&&!qualified)){
+      if(has('mentira')||is(/\b(falsa|editada|adulterad|cortad|corte|montagem)/))return a('corte','Uma pausa pode ser de quem fala. Ou de quem parou a fita.');
+      if(has('onde')||is(/\b(achar|encontrar|guardou|escondeu)\b/))return a('gravacao','Não sei onde foi guardada.');
+      if(who||hearing)return a('voz','Essa voz, eu não reconheço. A de Michael eu conhecia.');
+      if(when||is(/\b(ordem|sequencia|primeira|ultima)\b/))return a('gravacao','Ouça como a sessão começa. Alguém diz a data?');
+      if(is(/\b(tocar|reproduzir|escutar|ouvir|ouca|ouviu|gravei)\b/))return a('gravacao','Daqui eu só ouço a sua pergunta.');
+      return a('gravacao','Numa gravação, a voz volta ao começo. A minha lembrança sempre para no mesmo ponto.');
+    }
+    if(patient||has('sessao')||has('arquivo')||last==='clinica'&&follow&&!qualified){
+      if(has('arquivo'))return a('arquivo','Não li os prontuários.');
+      if(has('suspeito')||killed)return a('pacientes','Ter sido paciente dela não diz quem a matou.');
+      if(who||is(/\b(nomes|lista|quantos)\b/))return a('pacientes','Não guardei os nomes dos pacientes.');
+      if(tape||hearing)return a('sessoes','Se ouvir duas vozes, qual delas faz as perguntas?');
+      return a('sessoes','Ela ouvia gente naquela casa. O que disseram ficou entre eles.');
+    }
+    if(has('contato')||mission&&is(/\b(avisar|chamar|contatar|reforco|reforcos|sinal|radio)\b/))return a('contato','Seu chamado não chega à Ordem por esta página.');
+    if(mission||last==='ordem'&&follow&&!qualified){
+      if(why||is(/\b(objetivo|tarefa|investigar|investigando|manda|enviou|mandou|fazer)\b/))return a('missao','A Ordem mandou vocês investigar a morte da psicóloga.');
+      if(has('experiencia')||is(/\b(primeir|novat|estreia|recrut)/))return a('agentes','Naquele dia vocês ainda eram novatos.');
+      if(who||has('ordem'))return a('agentes','Ordo Realitas. Vocês vieram em nome dela.');
+      return a('missao','Foi a primeira missão de vocês. Disso eu lembro.');
+    }
+    if(echo||last==='tempo'&&follow&&!qualified||has('lembranca')&&(house||is(/\b(isso|nossa|nossas|vivendo|presa|presos|real|deslocada|de quem)\b/))){
+      if(has('experiencia')||is(/\b(mais velh|mais nov|treinad|veteran)/))return a('experiencia','A mão que escreve parece mais firme do que a mão de que eu lembro.');
+      if(is(/\b(mudar|impedir|desfazer|salvar|voltar|alterar)\b/))return a('repeticao','Tentei avisar. Quando abri a boca, já tinha acontecido.');
+      if(who)return a('realidade','A casa é familiar a vocês. Eu só reconheço um instante.');
+      if(is(/\b(acordar|sonho|sonhando|real|ilusao)\b/))return a('realidade','Você sente a mesa agora. A casa, de quando você lembra?');
+      return a('repeticao','Vocês chegaram uma vez. Eu me lembro de vocês chegando outra.');
+    }
+    if(house||room||has('passagem')||last==='casa'&&follow&&!qualified){
+      if(has('passagem','segredo')||is(/\b(escondid|secret|ocult)/))return a('passagem','Não conheço o outro lado dessa parede.');
+      if(has('onde')&&room)return a('comodo','Não tenho a planta da casa.');
+      if(has('onde','estamos')||is(/\b(ainda|saimos|dentro|sumiu)\b/))return a('casa','Você lembra da mansão. Aqui, só alcança a mesa.');
+      if(room)return a('comodo','Lembra de entrar nesse cômodo ou só de já estar lá dentro?');
+      return a('casa','Era a casa da doutora. O que vocês encontraram lá?');
+    }
+    if(has('mentira')||is(/\b(mentiu|mentindo|mentira|verdade|enganando)\b/))return a('confiar','Posso lembrar errado. Isso é diferente de mentir.');
+    if(evidence||has('ajuda')||is(/\b(por onde|o que fazemos|o que fazer|nao entendi|nao entendo|e agora|como assim|o que quer dizer)\b/)){
+      if(last==='audio'||last==='clinica')return a('gravacao','Você ouviu alguém falar ou só leu o nome na etiqueta?');
+      if(last==='tempo')return a('repeticao','Você lembra de entrar na mansão. Lembra de sair?');
+      if(last==='caso'||last==='casa')return a('crime','Vocês chegaram anos depois. O que viram com os próprios olhos?');
+      return a('missao','Por que a Ordem mandou vocês àquela casa?');
+    }
+    if(!qualified&&(state.memory==='michael'||last==='michael')&&(hearing||is(/\b(ele|dele|qual palavra|o que disse)\b/))){
+      if(hearing||has('que'))return answer('vozMichael','Ele não terminou a palavra.','michael');
+      return answer('michael','Michael. Foi a última voz.','michael');
+    }
+    if(!qualified&&(last==='voz'||last==='eco')&&(who||hearing||is(/\b(qual|outra|dele|de quem)\b/)))
+      return answer('vozMichael','Michael.','michael');
+    return null;
+  }
+
   function respond(raw,old={}){
-    const state={name:old.name||'',topic:old.topic||'',memory:old.memory||'',misses:old.misses||0};
-    const text=plain(raw).replace(/[^a-z0-9\s]/g,' ').replace(/(.)\1{2,}/g,'$1$1').replace(/\s+/g,' ').trim();
+    const state={name:old.name||'',topic:old.topic||'',memory:old.memory||'',misses:old.misses||0,lastLine:old.lastLine||''};
+    const text=plain(raw).replace(/\bgnt\b/g,'gente').replace(/\bdr[.]?a?\s+hale\b/g,'doutora hale').replace(/\b1[aªº]?\s+missao\b/g,'primeira missao').replace(/[^a-z0-9\s]/g,' ').replace(/(.)\1{2,}/g,'$1$1').replace(/\s+/g,' ').trim();
     const tags=text.split(' ').map(tagWord),has=(...keys)=>keys.some(k=>tags.includes(k));
     const is=re=>re.test(text),negative=has('nao')||is(/\b(jamais|nunca|sem mostrar)\b/);
     const michael=has('michael'),sing=has('singularidade'),taken=has('absorcao');
     const event=taken||has('aconteceu','lembranca','instante');
     const namedMemory=michael?'michael':sing?'singularidade':taken?'absorcao':'';
     function answer(topic,line,memory=''){
-      return {state:{...state,topic,memory,misses:0},lines:Array.isArray(line)?line:[line],ending:false};
+      if(typeof line==='string'&&old.lastLine===line){
+        const followUp={
+          autoria:'Não guardei um rosto. Você reconheceu alguém?',
+          crime:'A morte dela veio antes da missão de vocês.',
+          doutora:'Da doutora, o que vocês têm além do nome?',
+          comodo:'Qual detalhe fez você reconhecer a sala?',
+          gravacao:'O que se ouve antes de a voz começar?',
+          arquivo:'Você leu um nome inteiro ou só as iniciais?',
+          missao:'Qual foi a primeira coisa que vocês viram ao chegar?',
+          repeticao:'Qual parte você já conhecia antes de entrar?',
+          realidade:'Você lembra de chegar aqui ou de já estar sentado?',
+          pacientes:'Você encontrou um nome ligado a uma sessão?'
+        };
+        line=followUp[topic]||line;
+      }
+      return {state:{...state,topic,memory,misses:0,lastLine:typeof line==='string'?line:''},lines:Array.isArray(line)?line:[line],ending:false};
     }
     function offerVision(memory){
       return answer('oferta', ['Não posso dizer.','Mas posso lhes mostrar.'], memory);
@@ -628,7 +792,7 @@ window.Conversa=(()=>{
       return {...answer('visao','Sim.',memory),ending:true};
     }
     const playerName=nameIn(raw);
-    if(playerName){
+    if(playerName&&!/^(?:da |do |dos |das |agente|novat|recruta|veteran|investigador|psicolog|medic|paciente|detetive)/.test(plain(playerName))){
       state.name=playerName;
       const greeting='Olá, '+playerName+'. Eu sou Gaspar.';
       const follow=raw.match(/(?:[.;!?]\s*|,\s*|\s+e\s+)((?:onde|aonde|quem|como|por que|o que|qual|voc[eê] sabe|vc sabe)\b.+)$/iu);
@@ -636,7 +800,7 @@ window.Conversa=(()=>{
       return answer('nome',greeting,state.memory);
     }
     const tell=has('contar'),show=has('mostrar'),see=has('ver');
-    if(negative&&(show||see||tell||is(/^(ainda |agora )?(n|nao|nn)\b/))&&!is(/^(por que|porque|pq) /))
+    if(negative&&(show||see||tell||is(/^(?:(?:ainda|agora) )?(?:n|nao|nn)(?: (?:quero|obrigad[oa]|agora|mesmo|por favor))*$/))&&!is(/^(por que|porque|pq) /))
       return answer('esperar','Eu espero.',state.memory);
     const identity=is(/\b(?:voce|vc|tu|gasper|gaspar) (?:e|eh|es|seria|finge ser) (?:mesmo )?(?:(?:a|o|uma?) )?[^ ]+(?: (?:precursora|percursora))?$/)&&!has('saber')&&!tell&&!show&&!see;
     if(identity&&(sing||has('percursora')||is(/\bentidade\b/)))return answer('identidade','Aqui, meu nome era Gaspar.');
@@ -662,6 +826,8 @@ window.Conversa=(()=>{
     const speakerOffers=tell&&is(/\b(?:posso|podemos|quero|queremos) (?:te |lhe |a voce )?(?:contar|dizer|explicar|falar)\b/);
     const askingWhatYouSaw=see&&!show&&!tell&&has('voce','gasper')&&!has('querer')&&is(/\b(voce|vc|tu|gaspar|gasper) (?:pode|consegue|podia|poderia) ver\b/);
     if(speakerOffers)return answer('ouvir','Estou ouvindo.',state.memory);
+    const sceneAnswer=investigate(text,tags,state,answer);
+    if(sceneAnswer)return sceneAnswer;
     if(request&&meaningful&&(askingPermission||imperative)&&!negative&&!question&&!speculation&&!unrelated&&!describe&&!askingWhatYouSaw){
       const subject=namedMemory||state.memory;
       return show||see?showVision(subject):offerVision(subject);
@@ -710,8 +876,24 @@ window.Conversa=(()=>{
     if(has('sauda')||is(/\b(bom dia|boa tarde|boa noite|e ai|tem alguem|alguem ai)\b/))
       return answer('ola',state.name?'Olá, '+state.name+'.':'Olá.',state.memory);
     if(request&&!unrelated)return answer('incerto',tell?'Contar o quê?':'Ver o quê?',state.memory);
-    const fragments=['Não lembro.','Isso não ficou comigo.','Só aquele dia.'];
-    return {state:{...state,topic:'incerto',misses:state.misses+1},lines:[fragments[state.misses%fragments.length]],ending:false};
+    const previousAnchor={
+      caso:'Você fala da morte dela ou de quem a encontrou?',
+      clinica:'De qual sessão você está falando?',
+      audio:'Você fala da voz na fita?',
+      casa:'De que parte da casa você lembra?',
+      ordem:'Você fala da missão ou de quem mandou vocês?',
+      tempo:'Você se lembra disso acontecendo pela primeira vez?',
+      michael:'Você pergunta pelo que aconteceu com Michael?'
+    };
+    const context=({doutora:'caso',autoria:'caso',vitima:'caso',crime:'caso',data:'caso',causa:'caso',sessoes:'clinica',pacientes:'clinica',arquivo:'clinica',gravacao:'audio',corte:'audio',comodo:'casa',passagem:'casa',agentes:'ordem',missao:'ordem',repeticao:'tempo',realidade:'tempo',vozMichael:'michael'})[state.topic]||state.topic;
+    if(!state.misses&&previousAnchor[context])return {state:{...state,misses:1},lines:[previousAnchor[context]],ending:false};
+    const fragments=[
+      'Você fala da casa ou da voz?',
+      'Da casa eu lembro pouco. Da voz, lembro bem.',
+      'Era Michael. A frase dele ficou pela metade.',
+      'Você está falando de uma pessoa, de uma sala ou de algo que ouviu?'
+    ];
+    return {state:{...state,topic:'eco',misses:state.misses+1},lines:[fragments[state.misses%fragments.length]],ending:false};
   }
   return {respond};
 })();
